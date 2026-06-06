@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 //int counter = 0; //here it is a global state variable, so it is not final
 
@@ -6,32 +7,18 @@ void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
   final appName = 'Flutter Demo';
-
-  int _counter = 0;
-
-  void _increment() {
-    _counter++;
-    setState(() {
-      
-    });
-  }
 
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return CounterInheritedWidget(
-      counter: _counter,
-      incrementCounter: _increment,
+    return ChangeNotifierProvider(
+      create: (context) => CounterController(),
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         title: appName,
         theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
         home: const MyHomePage(title: 'Flutter Demo Home Page'),
@@ -52,15 +39,8 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   //int _counter = 0;  //here it is a local state variable, so it is not final
 
-  void _incrementCounter() {
-    CounterInheritedWidget.of(context).incrementCounter();
-  }
-
   @override
   Widget build(BuildContext context) {
-        final counter = CounterInheritedWidget.getValue(context);
-    // final counter = context.dependOnInheritedWidgetOfExactType<CounterInheritedWidget>()!.counter;
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
@@ -71,10 +51,20 @@ class _MyHomePageState extends State<MyHomePage> {
           mainAxisAlignment: .center,
           children: [
             const Text(
-              'You have pushed the button this many times:',
+              'You have pushed the button this many times:', style: TextStyle(color: Colors.black),
             ), //here this text need not be rebuild when the counter changes, so it is const
-            Text('$counter', style: Theme.of(context).textTheme.headlineMedium),
+            Consumer<CounterController>(
+              builder: (context, counterController, _) {
+                return Text(
+                  '${counterController.counter}',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                );
+              },
+            ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.pinkAccent,
+              ),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -87,7 +77,7 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
+        onPressed: context.read<CounterController>().increment,
         tooltip: 'Increment',
         child: const Icon(Icons.add),
       ),
@@ -95,18 +85,11 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
-class FirstScreen extends StatefulWidget {
+class FirstScreen extends StatelessWidget {
   const FirstScreen({super.key});
 
   @override
-  State<FirstScreen> createState() => _FirstScreenState();
-}
-
-class _FirstScreenState extends State<FirstScreen> {
-  @override
   Widget build(BuildContext context) {
-    final counter = CounterInheritedWidget.getValue(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('First Screen')),
       body: Center(
@@ -116,7 +99,14 @@ class _FirstScreenState extends State<FirstScreen> {
             const Text(
               'You have pushed the button this many times:',
             ), //here this text need not be rebuild when the counter changes, so it is const
-            Text('$counter', style: Theme.of(context).textTheme.headlineMedium),
+            Consumer<CounterController>(
+              builder: (context, counterController, _) {
+                return Text(
+                  '${counterController.counter}',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -133,12 +123,12 @@ class LastScreen extends StatefulWidget {
 
 class _LastScreenState extends State<LastScreen> {
   void _incrementCounter() {
-    CounterInheritedWidget.of(context).incrementCounter();
+    context.read<CounterController>().increment();
   }
 
   @override
   Widget build(BuildContext context) {
-    final counter = CounterInheritedWidget.getValue(context);
+    // final counter = context.read<CounterController>().counter;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Last Screen')),
@@ -149,7 +139,14 @@ class _LastScreenState extends State<LastScreen> {
             const Text(
               'You have pushed the button this many times:',
             ), //here this text need not be rebuild when the counter changes, so it is const
-            Text('$counter', style: Theme.of(context).textTheme.headlineMedium),
+            Consumer<CounterController>(
+              builder: (context, counterController, _) {
+                return Text(
+                  '${counterController.counter}',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -162,30 +159,16 @@ class _LastScreenState extends State<LastScreen> {
   }
 }
 
-class CounterInheritedWidget extends InheritedWidget {
-  final int counter;
-  final VoidCallback incrementCounter;
+class CounterController extends ChangeNotifier {
+  int counter = 0;
 
-  const CounterInheritedWidget({
-    super.key,
-    required super.child,
-    required this.counter,
-    required this.incrementCounter,
-  });
-
-  static int getValue(BuildContext context) {
-    return context
-        .dependOnInheritedWidgetOfExactType<CounterInheritedWidget>()!
-        .counter;
+  void increment() {
+    counter++;
+    notifyListeners();
   }
 
-  static CounterInheritedWidget of(BuildContext context) {
-    return context
-        .dependOnInheritedWidgetOfExactType<CounterInheritedWidget>()!;
-  }
-
-  @override
-  bool updateShouldNotify(CounterInheritedWidget oldWidget) {
-    return counter != oldWidget.counter;
+  void decrement() {
+    counter--;
+    notifyListeners();
   }
 }
